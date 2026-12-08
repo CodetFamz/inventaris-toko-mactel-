@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOKO MACTEL - Alat Wifi</title>
+<style>
+  *{box-sizing:border-box;font-family:Arial,sans-serif}
+  body{background:#f0f2f5;margin:0;padding:15px}
+  h1{text-align:center;color:#1a73e8}
+  .box{background:white;padding:15px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+  h2{margin-top:0;font-size:18px;border-bottom:2px solid #eee;padding-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;text-align:left;border-bottom:1px solid #eee}
+  th{background:#1a73e8;color:white}
+  .habis{color:red;font-weight:bold}
+  .menipis{color:orange;font-weight:bold}
+  .aman{color:green;font-weight:bold}
+  input,select,button{width:100%;padding:10px;margin:5px 0;border-radius:8px;border:1px solid #ccc;font-size:15px}
+  button{background:#1a73e8;color:white;border:none;font-weight:bold;cursor:pointer}
+  button.hijau{background:#0f9d58}
+  button.merah{background:#d93025}
+  button.kuning{background:#f9ab00;color:black}
+  .flex{display:flex;gap:8px}
+  .flex button{flex:1}
+  .riwayat{font-size:14px;line-height:1.6;max-height:200px;overflow:auto}
+</style>
+</head>
+<body>
+
+<h1>📶 Toko Mactel</h1>
+<p style="text-align:center;margin-top:-10px">Toko peralatan  Wifi / Internet</p>
+
+<!-- STOK -->
+<div class="box">
+  <h2>Stok Barang</h2>
+  <table>
+    <thead><tr><th>No</th><th>Barang</th><th>Stok</th><th>Harga</th><th>Status</th></tr></thead>
+    <tbody id="tabelBarang"></tbody>
+  </table>
+</div>
+
+<!-- TRANSAKSI -->
+<div class="box">
+  <h2>Barang Masuk / Keluar</h2>
+  <label>Pilih Barang:</label>
+  <select id="pilihBarang"></select>
+  <label>Jumlah:</label>
+  <input type="number" id="jumlah" value="1" min="1">
+  <div class="flex">
+    <button class="hijau" onclick="barangMasuk()">+ Barang Masuk (Beli)</button>
+    <button class="merah" onclick="barangKeluar()">- Barang Keluar (Jual)</button>
+  </div>
+  <p id="pesan" style="text-align:center;font-weight:bold"></p>
+</div>
+
+<!-- TAMBAH BARU -->
+<div class="box">
+  <h2> Tambah Barang Baru</h2>
+  <input type="text" id="namaBaru" placeholder="Nama barang baru, contoh: Splitter 1:8">
+  <input type="number" id="stokBaru" placeholder="Stok awal">
+  <input type="number" id="hargaBaru" placeholder="Harga">
+  <button onclick="tambahBaru()">Tambah Barang</button>
+</div>
+
+<!-- RIWAYAT -->
+<div class="box">
+  <h2> Riwayat Transaksi</h2>
+  <h3 style="color:green">Barang Masuk (Dibeli)</h3>
+  <div class="riwayat" id="riwayatMasuk">Belum ada barang masuk.</div>
+  <h3 style="color:red">Barang Keluar (Terjual)</h3>
+  <div class="riwayat" id="riwayatKeluar">Belum ada barang keluar.</div>
+</div>
+
+<!-- LAPORAN -->
+<div class="box">
+  <h2>Cek & Laporan</h2>
+  <button class="kuning" onclick="cekBarang()">Cek Barang Menipis / Habis</button>
+  <p id="hasilCek"></p>
+  <button onclick="buatLaporan()">📄 Download Laporan (.txt)</button>
+</div>
+
+<script>
+let barang = [
+  {nama:"Splitter", stok:20, harga:10000},
+  {nama:"BOX ODP", stok:15, harga:12000},
+  {nama:"Adaptor 12V", stok:10, harga:15000},
+  {nama:"Kabel 1 Core 1000m", stok:10, harga:1000000},
+  {nama:"Router", stok:12, harga:250000},
+  {nama:"ONT", stok:8, harga:350000},
+];
+let riwayatMasuk = [];
+let riwayatKeluar = [];
+
+function render(){
+  let tabel = document.getElementById("tabelBarang");
+  let pilih = document.getElementById("pilihBarang");
+  tabel.innerHTML = ""; pilih.innerHTML = "";
+  barang.forEach((b,i)=>{
+    let status = b.stok==0 ? `<span class="habis">HABIS!</span>` : b.stok<=5 ? `<span class="menipis">MENIPIS!</span>` : `<span class="aman">Aman</span>`;
+    tabel.innerHTML += `<tr><td>${i+1}</td><td>${b.nama}</td><td>${b.stok}</td><td>Rp${b.harga.toLocaleString('id-ID')}</td><td>${status}</td></tr>`;
+    pilih.innerHTML += `<option value="${i}">${b.nama}</option>`;
+  });
+  document.getElementById("riwayatMasuk").innerHTML = riwayatMasuk.length ? riwayatMasuk.map(x=>"- "+x).join("<br>") : "Belum ada barang masuk.";
+  document.getElementById("riwayatKeluar").innerHTML = riwayatKeluar.length ? riwayatKeluar.map(x=>"- "+x).join("<br>") : "Belum ada barang keluar.";
+}
+
+function barangMasuk(){
+  let idx = document.getElementById("pilihBarang").value;
+  let j = parseInt(document.getElementById("jumlah").value);
+  if(!j || j<=0) return alert("Jumlah harus lebih dari 0!");
+  barang[idx].stok += j;
+  riwayatMasuk.push(`${barang[idx].nama} +${j} | Stok sekarang: ${barang[idx].stok}`);
+  document.getElementById("pesan").innerText = `Berhasil! Stok ${barang[idx].nama} jadi ${barang[idx].stok}`;
+  render();
+}
+
+function barangKeluar(){
+  let idx = document.getElementById("pilihBarang").value;
+  let j = parseInt(document.getElementById("jumlah").value);
+  if(!j || j<=0) return alert("Jumlah harus lebih dari 0!");
+  if(j > barang[idx].stok) return alert(`Stok tidak cukup! Sisa ${barang[idx].stok}`);
+  barang[idx].stok -= j;
+  let total = j * barang[idx].harga;
+  riwayatKeluar.push(`${barang[idx].nama} -${j} | Total: Rp${total.toLocaleString('id-ID')} | Sisa: ${barang[idx].stok}`);
+  document.getElementById("pesan").innerText = `Terjual! Total Rp${total.toLocaleString('id-ID')}`;
+  render();
+}
+
+function tambahBaru(){
+  let nama = document.getElementById("namaBaru").value.trim();
+  let stok = parseInt(document.getElementById("stokBaru").value);
+  let harga = parseInt(document.getElementById("hargaBaru").value);
+  if(!nama || isNaN(stok) || isNaN(harga)) return alert("Isi semua dengan benar!");
+  barang.push({nama, stok, harga});
+  riwayatMasuk.push(`[BARU] ${nama} | Stok: ${stok} | Harga: Rp${harga.toLocaleString('id-ID')}`);
+  alert(nama + " berhasil ditambahkan!");
+  document.getElementById("namaBaru").value=""; document.getElementById("stokBaru").value=""; document.getElementById("hargaBaru").value="";
+  render();
+}
+
+function cekBarang(){
+  let hasil = barang.map(b=>{
+    if(b.stok==0) return `${b.nama}: HABIS! Segera restock!`;
+    if(b.stok<=5) return `${b.nama}: MENIPIS! Sisa ${b.stok}`;
+    return `${b.nama}: AMAN, stok ${b.stok}`;
+  }).join("<br>");
+  document.getElementById("hasilCek").innerHTML = hasil;
+}
+
+function buatLaporan(){
+  let tanggal = new Date().toLocaleString('id-ID');
+  let isi = `================================\n   LAPORAN TOKO MACTEL\n   Tanggal: ${tanggal}\n================================\n\nSTOK BARANG:\n`;
+  barang.forEach(b=> isi += `- ${b.nama} | Stok: ${b.stok} | Harga: Rp${b.harga.toLocaleString('id-ID')}\n`);
+  isi += `\n--------------------------------\nBARANG MASUK (YANG DIBELI):\n--------------------------------\n`;
+  isi += riwayatMasuk.length ? riwayatMasuk.map(x=>"- "+x).join("\n")+"\n" : "Belum ada barang masuk.\n";
+  isi += `\n--------------------------------\nBARANG KELUAR (YANG TERJUAL):\n--------------------------------\n`;
+  isi += riwayatKeluar.length ? riwayatKeluar.map(x=>"- "+x).join("\n")+"\n" : "Belum ada barang keluar.\n";
+
+  let blob = new Blob([isi], {type:"text/plain"});
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "laporan_mactel.txt";
+  a.click();
+}
+
+render();
+</script>
+</body>
+</html>
